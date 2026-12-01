@@ -534,7 +534,7 @@ textarea:focus, input[type=text]:focus{
       <div class="row">
         <button class="btn ghost" id="fileBtn">📄 파일 불러오기</button>
         <button class="btn ghost" id="cleanBtn">✦ 명단 정리</button>
-        <button class="btn ghost" id="sampleBtn">30명 초기화</button>
+        <button class="btn ghost" id="sampleBtn">27명 초기화</button>
       </div>
       <input type="file" id="fileInput" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden>
       <div class="hint">줄바꿈·쉼표·탭을 모두 인식하고, <b>@아이디</b>는 자동 정리됩니다. 추가 댓글이 있으면 아래에 붙여넣고 <b>명단 정리</b>를 누르세요.</div>
@@ -603,19 +603,19 @@ var PRIZES = [
   { no:'④', name:'액막이 명태 굿즈',   short:'명태 굿즈',   slots:2, icon:'fish'  }
 ];
 
-/* 인스타 릴스 댓글 참여자 30명 (여기만 고치면 기본 명단이 바뀝니다) */
+/* 인스타 릴스 댓글 참여자 27명 (여기만 고치면 기본 명단이 바뀝니다) */
 var PARTICIPANTS = [
   'glory._.zero','jongmin_bang9','ai_design_ain','bigdoggy.co.kr',
-  'han___esther','_d00bi','e_nne__',
+  '_d00bi','e_nne__',
   'shyun_46','isyokiyan','yellow.una','namyo.wiki',
-  'hair_xxia','imaginer_v','kim_nosae',
+  'imaginer_v',
   'peers_mag','junehwajang','_nuri_j','lullaveej',
   'jeongjoooo','moonlion999','atollbead','jb2young',
   '_art.dine_','donghyxx','magicism117','xx241125',
   'eunaring91','anythings4567','yeon.k.lim','roberthan_0327'
 ];
 var TOTAL = PRIZES.reduce(function(s,p){ return s + p.slots; }, 0);
-var STORE_KEY = 'carrier_capsule_raffle_v3';
+var STORE_KEY = 'carrier_capsule_raffle_v4';
 
 /* ==========================================================
    1. 유틸
@@ -1830,6 +1830,7 @@ $('#cleanBtn').addEventListener('click', function(){
   toast(state.names.length + '명으로 정리했어요');
 });
 
+$('#sampleBtn').textContent = PARTICIPANTS.length + '명 초기화';
 $('#sampleBtn').addEventListener('click', function(){
   el.names.value = PARTICIPANTS.join('\n');
   state.raw = el.names.value;
