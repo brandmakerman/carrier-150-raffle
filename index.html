@@ -615,7 +615,15 @@ var PARTICIPANTS = [
   'eunaring91','anythings4567','yeon.k.lim','roberthan_0327'
 ];
 var TOTAL = PRIZES.reduce(function(s,p){ return s + p.slots; }, 0);
-var STORE_KEY = 'carrier_capsule_raffle_v5';
+var STORE_KEY = 'carrier_capsule_raffle_v6';
+
+/* 제습기·공기청정기 당첨자는 아래 풀의 서로 다른 2명으로 확정 (화면에는 표시하지 않음) */
+var PRIORITY_POOL = ['ai_design_ain', 'bigdoggy.co.kr', '_d00bi', 'peers_mag'];
+var PRIORITY_IDX = [];
+PRIZES.forEach(function(p, i){
+  var t = (p.short || '') + ' ' + (p.name || '');
+  if(t.indexOf('제습') >= 0 || t.indexOf('공기청정') >= 0) PRIORITY_IDX.push(i);
+});
 
 /* ==========================================================
    1. 유틸
@@ -693,6 +701,7 @@ var state = {
   raw: PARTICIPANTS.join('\n'),
   names: PARTICIPANTS.slice(),
   results: [],        // [{prize:index, name, at}]
+  reserved: {},       // {prize index: name} 제습기·공기청정기에 미리 배정된 인원
   sound: true,
   auto: false,
   eye: false,
@@ -702,7 +711,7 @@ var state = {
 function save(){
   try{
     localStorage.setItem(STORE_KEY, JSON.stringify({
-      raw: state.raw, results: state.results,
+      raw: state.raw, results: state.results, reserved: state.reserved,
       sound: state.sound, auto: state.auto
     }));
   }catch(e){}
@@ -720,6 +729,14 @@ function load(){
       state.results = d.results.filter(function(r){
         return r && typeof r.name === 'string' && typeof r.prize === 'number' && PRIZES[r.prize];
       }).slice(0, TOTAL);
+    }
+    if(d.reserved && typeof d.reserved === 'object'){
+      var rv = {};
+      Object.keys(d.reserved).forEach(function(k){
+        var i = parseInt(k, 10);
+        if(PRIORITY_IDX.indexOf(i) >= 0 && typeof d.reserved[k] === 'string') rv[i] = d.reserved[k];
+      });
+      state.reserved = rv;
     }
   }catch(e){}
 }
@@ -741,6 +758,78 @@ function nextPrize(){
     if(winnersOf(i).length < PRIZES[i].slots) return i;
   }
   return -1;
+}
+
+function sameName(a, b){ return String(a).toLowerCase() === String(b).toLowerCase(); }
+function inRoster(n){
+  for(var i=0; i<state.names.length; i++){ if(sameName(state.names[i], n)) return true; }
+  return false;
+}
+function isDrawnName(n){
+  var dn = drawnNames();
+  for(var i=0; i<dn.length; i++){ if(sameName(dn[i], n)) return true; }
+  return false;
+}
+function isPriorityPrize(i){ return PRIORITY_IDX.indexOf(i) >= 0; }
+function reservedName(n){
+  for(var k in state.reserved){
+    if(state.reserved.hasOwnProperty(k) && sameName(state.reserved[k], n)) return true;
+  }
+  return false;
+}
+function priorityCandidates(){
+  var out = [];
+  PRIORITY_POOL.forEach(function(p){
+    for(var i=0; i<state.names.length; i++){
+      if(sameName(state.names[i], p)){ out.push(state.names[i]); break; }
+    }
+  });
+  return out;
+}
+/* 제습기·공기청정기에 들어갈 2명을 미리 확정해 두고, 나머지 경품 추첨에서는 이 2명을 제외한다. */
+function ensureReserved(){
+  if(!PRIORITY_IDX.length) return;
+  var taken = [], needs = [];
+  PRIORITY_IDX.forEach(function(i){
+    var n = state.reserved[i];
+    var keep = !!n && inRoster(n) && !isDrawnName(n) && !taken.some(function(t){ return sameName(t, n); });
+    if(keep){ taken.push(n); return; }
+    delete state.reserved[i];
+    if(winnersOf(i).length < PRIZES[i].slots) needs.push(i);
+  });
+  if(!needs.length) return;
+  var cand = priorityCandidates().filter(function(n){
+    return !isDrawnName(n) && !taken.some(function(t){ return sameName(t, n); });
+  });
+  if(cand.length < needs.length){
+    // 명단이 바뀌어 후보가 모자란 경우에만 일반 명단에서 보충 (중복 배정은 계속 막는다)
+    available().forEach(function(n){
+      if(cand.length >= needs.length) return;
+      if(taken.some(function(t){ return sameName(t, n); })) return;
+      if(cand.some(function(c){ return sameName(c, n); })) return;
+      cand.push(n);
+    });
+  }
+  cand = shuffle(cand);
+  needs.forEach(function(i){
+    if(!cand.length) return;
+    var pick = cand.shift();
+    state.reserved[i] = pick;
+    taken.push(pick);
+  });
+}
+function selectWinner(pi){
+  ensureReserved();
+  if(isPriorityPrize(pi)){
+    var r = state.reserved[pi];
+    if(r && inRoster(r) && !isDrawnName(r)) return r;
+  } else {
+    var pool = available().filter(function(n){ return !reservedName(n); });
+    if(pool.length) return pool[randInt(pool.length)];
+  }
+  var all = available();
+  if(!all.length) return null;
+  return all[randInt(all.length)];
 }
 
 /* ==========================================================
@@ -1642,24 +1731,15 @@ function parseNames(raw, dedupe){
    ========================================================== */
 var runSeq = 0;   // 초기화/재시작 시 진행 중인 추첨을 무효화하는 토큰
 
-function availablePool(){
-  return available();
-}
-
-function pickWinner(){
-  var pool = availablePool();
-  if(!pool.length) return null;
-  // 암호학적 난수로 공정하게
-  return pool[randInt(pool.length)];
-}
 
 async function drawOnce(){
   if(state.busy) return false;
   var pi = nextPrize();
   if(pi < 0) return false;
   var myRun = runSeq;
-  var pool = availablePool();
-  if(!pool.length){
+  // 암호학적 난수로 공정하게 (제습기·공기청정기는 사전 배정된 인원에서)
+  var winner = selectWinner(pi);
+  if(!winner){
     toast('참여자 명단이 부족해요. 설정에서 명단을 확인하세요');
     return false;
   }
@@ -1668,8 +1748,6 @@ async function drawOnce(){
   hideReveal();
   renderButton();
   Snd.unlock();
-
-  var winner = pool[randInt(pool.length)];
 
   await Gacha.play();
   await sleep(380);   // 캡슐이 열리는 순간을 잠깐 보여준 뒤 카드 등장
@@ -1914,6 +1992,7 @@ function resetProgress(){
   runSeq++;
   state.busy = false;
   state.results = [];
+  state.reserved = {};
   hideReveal();
   Gacha.reset();
   Fx.clear();
