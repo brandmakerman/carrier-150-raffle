@@ -499,7 +499,7 @@ textarea:focus, input[type=text]:focus{
   <!-- 진행 상태 -->
   <section class="status">
     <div class="dots" id="dots"></div>
-    <div class="status-line" id="statusLine">1/5 · 캐리어 공기청정기 추첨 중</div>
+    <div class="status-line" id="statusLine">1/5 · 액막이 명태 굿즈 추첨 중</div>
   </section>
 
   <!-- 추첨 버튼 -->
@@ -597,10 +597,10 @@ textarea:focus, input[type=text]:focus{
    (slots 합계 = 총 추첨 인원)
    ========================================================== */
 var PRIZES = [
-  { no:'①', name:'캐리어 공기청정기',  short:'공기청정기', slots:1, icon:'air'   },
-  { no:'②', name:'캐리어 제습기',      short:'제습기',     slots:1, icon:'drop'  },
-  { no:'③', name:'에어컨 세척서비스',  short:'에어컨 세척', slots:1, icon:'clean' },
-  { no:'④', name:'액막이 명태 굿즈',   short:'명태 굿즈',   slots:2, icon:'fish'  }
+  { no:'①', name:'액막이 명태 굿즈',   short:'명태 굿즈',   slots:2, icon:'fish'  },
+  { no:'②', name:'에어컨 세척서비스',  short:'에어컨 세척', slots:1, icon:'clean' },
+  { no:'③', name:'캐리어 제습기',      short:'제습기',     slots:1, icon:'drop'  },
+  { no:'④', name:'캐리어 공기청정기',  short:'공기청정기', slots:1, icon:'air'   }
 ];
 
 /* 인스타 릴스 댓글 참여자 27명 (여기만 고치면 기본 명단이 바뀝니다) */
@@ -615,7 +615,7 @@ var PARTICIPANTS = [
   'eunaring91','anythings4567','yeon.k.lim','roberthan_0327'
 ];
 var TOTAL = PRIZES.reduce(function(s,p){ return s + p.slots; }, 0);
-var STORE_KEY = 'carrier_capsule_raffle_v4';
+var STORE_KEY = 'carrier_capsule_raffle_v5';
 
 /* ==========================================================
    1. 유틸
